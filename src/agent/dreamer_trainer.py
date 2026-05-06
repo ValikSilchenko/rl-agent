@@ -1,34 +1,31 @@
 import torch
 import torch.optim as optim
 import numpy as np
-from .world_model import WorldModel
-from .replay_buffer import ReplayBuffer
-from .agent import Agent
-from .safety_monitor import SafetyMonitor
-from ..environment.env import NavigationEnv
+
+from src.agent.world_model import WorldModel
+from src.agent.replay_buffer import ReplayBuffer
+from src.agent.agent import Agent
+from src.agent.safety_monitor import SafetyMonitor
+from src.config import Config
+from src.environment.env import NavigationEnv
 
 class DreamerTrainer:
-    """
-    Организует процесс обучения по методологии DreamerV3:
-    сбор опыта, обновление модели мира, обучение актора-критика (пока упрощённо).
-    """
-    def __init__(self, env: NavigationEnv, config: dict):
+    def __init__(self, env: NavigationEnv, config: Config):
         self.env = env
         self.config = config
         self.state_dim = env.observation_space.shape[0]
         self.action_dim = env.action_space.n
-        self.horizon = config['agent']['horizon']
-        self.discount = config['agent']['discount']
-        self.batch_size = config['training']['batch_size']
-        self.collect_steps = config['training']['collect_steps_per_update']
+        self.horizon = config.agent.horizon
+        self.discount = config.agent.discount
+        self.batch_size = config.training.batch_size
+        self.collect_steps = config.training.collect_steps_per_update
 
         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        self.world_model = WorldModel(self.state_dim, self.action_dim, config['agent']).to(device)
-        self.optimizer = optim.Adam(self.world_model.parameters(), lr=config['agent']['model']['learning_rate'])
-        self.replay_buffer = ReplayBuffer(config['training']['buffer_capacity'])
+        self.world_model = WorldModel(self.state_dim, self.action_dim, config.agent.model).to(device)
+        self.optimizer = optim.Adam(self.world_model.parameters(), lr=config.agent.model.learning_rate)
+        self.replay_buffer = ReplayBuffer(config.training.buffer_capacity)
         self.agent = Agent(self.world_model, self.horizon, self.discount, self.action_dim)
-        self.safety_monitor = SafetyMonitor(config['agent']['safety_threshold'])
-
+        self.safety_monitor = SafetyMonitor(config.agent.safety_threshold)
         self.total_steps = 0
         self.episode = 0
 

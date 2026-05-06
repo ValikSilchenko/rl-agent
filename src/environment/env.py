@@ -1,36 +1,30 @@
 import gym
 import numpy as np
-from typing import Tuple, Optional, Dict, Any
-from .robot import Robot
-from .dynamic_obstacle import DynamicObstacle
-from .static_map import StaticMap
-from ..planners.dispatcher import PlannerDispatcher
-from ..utils.normalizer import normalize_state
+from typing import Tuple, Dict, Any
 
+from src.environment.robot import Robot
+from src.environment.dynamic_obstacle import DynamicObstacle
+from src.environment.static_map import StaticMap
+from src.planners.dispatcher import PlannerDispatcher
+from src.utils.normalizer import normalize_state
+from src.config import Config
 
 class NavigationEnv(gym.Env):
-    """
-    Основная среда навигации, совместимая с OpenAI Gym.
-    Действие – индекс планировщика (0..4).
-    Возвращает нормализованный вектор состояния.
-    """
-    metadata = {'render.modes': ['human']}
-
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: Config):
         super().__init__()
         self.config = config
-        self.map_size = config['env']['map_size']
-        self.max_obstacles = config['env']['max_obstacles']
-        self.max_dynamic_objects = config['env']['max_dynamic_objects']
-        self.sensor_range = config['env']['sensor_range']
-        self.robot = Robot(config['robot'])
+        self.map_size = config.env.map_size
+        self.max_obstacles = config.env.max_obstacles
+        self.max_dynamic_objects = config.env.max_dynamic_objects
+        self.sensor_range = config.env.sensor_range
+        self.robot = Robot(config.robot)                # передаём RobotConfig
         self.static_map = StaticMap(self.map_size)
         self.dynamic_objects: list[DynamicObstacle] = []
         self.goal = None
-        self.dispatcher = None  # будет инициализирован при сбросе
-        self.previous_action = None  # для штрафа смены планировщика
+        self.dispatcher = None
+        self.previous_action = None
         self.step_count = 0
-        self.max_steps = 500  # максимальная длина эпизода
+        self.max_steps = 500
 
         # Пространства действий и наблюдений (настраиваются после расчёта размера состояния)
         self.action_space = gym.spaces.Discrete(5)
@@ -51,8 +45,7 @@ class NavigationEnv(gym.Env):
         self.static_map.random_obstacles(self.max_obstacles)
         self.robot.reset_to_random()
         self.goal = self._random_free_cell()
-        self.dynamic_objects = [DynamicObstacle.random(self.map_size) for _ in
-                                range(np.random.randint(0, self.max_dynamic_objects + 1))]
+        self.dynamic_objects = [DynamicObstacle.random(self.map_size) for _ in range(np.random.randint(0, self.max_dynamic_objects+1))]
         self.previous_action = None
         self.step_count = 0
         self.dispatcher = PlannerDispatcher(self.config, self.static_map, self.goal)
@@ -68,8 +61,7 @@ class NavigationEnv(gym.Env):
 
         # Получение скоростей от диспетчера
         v, omega, used_fallback = self.dispatcher.select_and_execute(action, self._get_full_state())
-        # Применение к роботу
-        dt = 0.1  # шаг времени 100 мс
+        dt = 0.1
         self.robot.apply_control(v, omega, dt)
         # Обновление динамических препятствий
         for obj in self.dynamic_objects:

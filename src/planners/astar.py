@@ -1,5 +1,5 @@
-from .base import BasePlanner
 import numpy as np
+from src.planners.base import BasePlanner
 
 class AStarPlanner(BasePlanner):
     """ Глобальный планировщик A* на сетке занятости. (Упрощённая заглушка) """

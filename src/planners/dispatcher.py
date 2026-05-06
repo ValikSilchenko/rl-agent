@@ -1,21 +1,24 @@
 from typing import Tuple, Dict, Any
-from .base import BasePlanner
-from .astar import AStarPlanner
-from .dstarlite import DStarLitePlanner
-from .rrt_star import RRTStarPlanner
-from .dwa import DWAPlanner
-from .teb import TEBPlanner
+
+from src.config import Config
+from src.planners.base import BasePlanner
+from src.planners.astar import AStarPlanner
+from src.planners.dstar_lite import DStarLitePlanner
+from src.planners.rrt_star import RRTStarPlanner
+from src.planners.dwa import DWAPlanner
+from src.planners.teb import TEBPlanner
 
 class PlannerDispatcher:
-    """
-    Управляет набором планировщиков, обеспечивает переключение и аварийный режим.
-    """
-    def __init__(self, config: Dict[str, Any], static_map, goal):
+    def __init__(self, config: Config, static_map, goal):
+        """
+        Управляет набором планировщиков, обеспечивает переключение и аварийный режим.
+        """
         self.config = config
         self.static_map = static_map
         self.goal = goal
         self.current_planner_index = None
-        # Инициализация конкретных планировщиков
+
+        # Инициализация всех планировщиков (жёстко, как в оригинале)
         self.planners = [
             AStarPlanner(),
             DStarLitePlanner(),
@@ -23,8 +26,13 @@ class PlannerDispatcher:
             DWAPlanner(),
             TEBPlanner()
         ]
-        # Планировщик безопасности
-        self.safety_planner = DWAPlanner()
+        # Определяем резервный планировщик по имени из конфига
+        fallback_name = config.planners.safety_fallback
+        if fallback_name == "DWA":
+            self.safety_planner = DWAPlanner()
+        else:
+            # на случай других вариантов – пока только DWA
+            self.safety_planner = DWAPlanner()
 
     def select_and_execute(self, action: int, state: Dict[str, Any]) -> Tuple[float, float, bool]:
         """

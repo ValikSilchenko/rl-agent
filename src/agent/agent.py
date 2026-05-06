@@ -1,5 +1,5 @@
 import numpy as np
-from .world_model import WorldModel
+from src.agent.world_model import WorldModel
 
 class Agent:
     """

@@ -3,20 +3,23 @@ import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 
+from src.config import ModelConfig
+
+
 class WorldModel(nn.Module):
     """
     Реккурентная модель мира (RSSM) для предсказания следующего состояния и награды.
     Принимает объединённый вектор состояния и one-hot действия, возвращает прогноз.
     """
-    def __init__(self, state_dim: int, action_dim: int, config: dict):
+    def __init__(self, state_dim: int, action_dim: int, config: ModelConfig):
         super().__init__()
         self.state_dim = state_dim
         self.action_dim = action_dim
-        hidden = config['model']['rssm_hidden']
+        hidden = config.rssm_hidden
         self.hidden_size = hidden
-        stoch_size = config['model']['stochastic_size']
-        disc = config['model']['discrete_categories']
-        self.stoch_shape = (stoch_size, disc)  # 32 категории по 32 класса
+        stoch_size = config.stochastic_size
+        disc = config.discrete_categories
+        self.stoch_shape = (stoch_size, disc)
 
         # Encoder: state -> deterministic hidden
         self.encoder = nn.Sequential(

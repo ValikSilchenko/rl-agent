@@ -1,5 +1,5 @@
-from .base import BasePlanner
 import numpy as np
+from src.planners.base import BasePlanner
 
 class DWAPlanner(BasePlanner):
     """ Реактивное локальное планирование DWA (заглушка с зачатком логики избегания препятствий). """

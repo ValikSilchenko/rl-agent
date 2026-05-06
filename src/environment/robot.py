@@ -1,12 +1,14 @@
 import numpy as np
 
+from src.config import RobotConfig
+
 class Robot:
-    """ Модель мобильного робота с дифференциальным приводом. """
-    def __init__(self, config: dict):
-        self.max_linear = config['max_linear_velocity']
-        self.max_angular = config['max_angular_velocity']
-        self.max_linear_acc = config['max_linear_accel']
-        self.max_angular_acc = config['max_angular_accel']
+    def __init__(self, config: RobotConfig):
+        """ Модель мобильного робота с дифференциальным приводом. """
+        self.max_linear = config.max_linear_velocity
+        self.max_angular = config.max_angular_velocity
+        self.max_linear_acc = config.max_linear_accel
+        self.max_angular_acc = config.max_angular_accel
         self.pos = np.zeros(2)
         self.theta = 0.0
         self.velocity = np.zeros(2)  # линейная, угловая
