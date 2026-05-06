@@ -17,13 +17,42 @@ class StaticMap:
             y = np.random.randint(0, self.grid_height)
             self.grid[x, y] = 1
 
-    def is_occupied(self, pos: np.ndarray) -> bool:
-        """ Проверяет, занята ли точка на карте (с точностью до разрешения). """
-        gx = int(pos[0] / self.resolution)
-        gy = int(pos[1] / self.resolution)
-        if 0 <= gx < self.grid_width and 0 <= gy < self.grid_height:
-            return self.grid[gx, gy] == 1
-        return True  # за пределами карты считаем занято
+    def is_occupied(self, pos: np.ndarray, radius: float = 0.0) -> bool:
+        """
+        Проверяет, занята ли область вокруг точки с учётом радиуса робота.
+        Если радиус == 0, проверяется только точная ячейка.
+        Иначе проверяются все ячейки, пересекающиеся с кругом радиуса radius.
+        """
+        if radius <= 0.0:
+            # Проверка одиночной ячейки (старая логика)
+            gx = int(pos[0] / self.resolution)
+            gy = int(pos[1] / self.resolution)
+            if 0 <= gx < self.grid_width and 0 <= gy < self.grid_height:
+                return self.grid[gx, gy] == 1
+            return True  # за пределами карты считаем занято
+
+        # Проверяем все ячейки, которые могут быть затронуты кругом радиуса radius
+        min_x = pos[0] - radius
+        max_x = pos[0] + radius
+        min_y = pos[1] - radius
+        max_y = pos[1] + radius
+
+        # Преобразуем в индексы сетки с отсечением по границам
+        gx_min = max(0, int(min_x / self.resolution))
+        gx_max = min(self.grid_width - 1, int(max_x / self.resolution))
+        gy_min = max(0, int(min_y / self.resolution))
+        gy_max = min(self.grid_height - 1, int(max_y / self.resolution))
+
+        for gx in range(gx_min, gx_max + 1):
+            for gy in range(gy_min, gy_max + 1):
+                if self.grid[gx, gy] == 1:
+                    # Нашли занятую ячейку, теперь проверим расстояние до центра круга
+                    cell_center_x = (gx + 0.5) * self.resolution
+                    cell_center_y = (gy + 0.5) * self.resolution
+                    # Если хотя бы угол ячейки ближе радиуса, считаем занятой (упрощённо)
+                    if (cell_center_x - pos[0])**2 + (cell_center_y - pos[1])**2 <= (radius + self.resolution * 0.5)**2:
+                        return True
+        return False
 
     def get_local_grid(self, robot_pos: np.ndarray, sensor_range: float, grid_cells: int) -> np.ndarray:
         """
