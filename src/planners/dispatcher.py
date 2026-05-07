@@ -19,7 +19,7 @@ class PlannerDispatcher:
         self.current_planner_index = None
 
         # Инициализация всех планировщиков (жёстко, как в оригинале)
-        self.planners = [
+        self.planners: list[BasePlanner] = [
             AStarPlanner(),
             DStarLitePlanner(),
             RRTStarPlanner(),
